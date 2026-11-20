@@ -10,6 +10,7 @@ from xml.etree import ElementTree
 
 
 FIELDS = ("package", "version", "repository", "test_mode")
+CSV_HEADER = ["key", "value"]
 
 
 def read_config(path):
@@ -20,14 +21,14 @@ def read_config(path):
         reader = csv.reader(file, strict=True)
         header = next(reader, None)
 
-        if header != ["key", "value"]:
+        if header != CSV_HEADER:
             raise ValueError("CSV header must be: key,value")
 
         for row in reader:
             if not row:
                 continue
 
-            if len(row) != 2:
+            if len(row) != len(CSV_HEADER):
                 raise ValueError(
                     f"CSV line {reader.line_num} must contain two columns"
                 )

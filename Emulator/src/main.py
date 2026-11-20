@@ -8,12 +8,17 @@ import zipfile
 from pathlib import PurePosixPath
 
 
+COMMAND_SUCCESS = 0
+COMMAND_ERROR = 1
+COMMAND_EXIT = 2
+
+
 def run_command(command):
     """Run one command and return its internal status code."""
     parts = command.split()
 
     if not parts:
-        return 0
+        return COMMAND_SUCCESS
 
     command_name = parts[0]
     command_args = parts[1:]
@@ -23,29 +28,29 @@ def run_command(command):
         case "exit":
             if command_args:
                 print("Error: command exit cant accept arguments")
-                return 1
+                return COMMAND_ERROR
             else:
-                return 2
+                return COMMAND_EXIT
 
         case "ls":
             if len(command_args) <= 1:
                 print(f"Command: {command_name}, arguments: {command_args}")
             else:
                 print(f"Error: incorrect arguments: {command_args}")
-                return 1
+                return COMMAND_ERROR
 
         case "cd":
             if len(command_args) <= 1:
                 print(f"Command: {command_name}, arguments: {command_args}")
             else:
                 print(f"Error: incorrect arguments: {command_args}")
-                return 1
+                return COMMAND_ERROR
 
         case _:
             print(f"Error: unknown command: {command_name}")
-            return 1
+            return COMMAND_ERROR
 
-    return 0
+    return COMMAND_SUCCESS
 
 
 def add_directory(vfs, path):
@@ -137,10 +142,10 @@ if __name__ == "__main__":
 
                     res = run_command(command)
 
-                    if res == 1:
+                    if res == COMMAND_ERROR:
                         print("Startup script stopped.")
                         break
-                    elif res == 2:
+                    elif res == COMMAND_EXIT:
                         raise SystemExit(0)
 
         except OSError as error:
@@ -156,5 +161,5 @@ if __name__ == "__main__":
 
         res = run_command(command)
 
-        if res == 2:
+        if res == COMMAND_EXIT:
             break
