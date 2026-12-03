@@ -9,6 +9,7 @@ from assembler import (
     ADDRESS_WIDTH,
     INSTRUCTION_SIZE,
     LOAD,
+    NEG,
     OPCODE_WIDTH,
     OPERAND_WIDTHS,
     READ,
@@ -54,7 +55,7 @@ def decode_instruction(word):
 
 
 def execute_instruction(memory, fields):
-    """Apply one load, indirect read, or write instruction."""
+    """Execute one instruction in shared memory."""
     opcode = fields["A"]
     if opcode == LOAD:
         memory[fields["B"]] = fields["C"]
@@ -65,8 +66,10 @@ def execute_instruction(memory, fields):
         memory[fields["D"]] = memory[address]
     elif opcode == WRITE:
         memory[fields["C"]] = memory[fields["B"]]
+    elif opcode == NEG:
+        memory[fields["B"]] = -memory[fields["C"]]
     else:
-        raise ValueError(f"Opcode {opcode} is not implemented")
+        raise ValueError(f"Unknown opcode: {opcode}")
 
 
 def execute_program(memory, count):

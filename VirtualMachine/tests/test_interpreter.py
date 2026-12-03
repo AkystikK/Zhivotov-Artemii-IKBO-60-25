@@ -12,6 +12,7 @@ PROJECT = Path(__file__).resolve().parents[1]
 ASSEMBLER = PROJECT / "src" / "assembler.py"
 INTERPRETER = PROJECT / "src" / "interpreter.py"
 COPY_SOURCE = PROJECT / "tests" / "copy_array.csv"
+NEGATE_SOURCE = PROJECT / "tests" / "negate.csv"
 
 
 def run_cli(script, source, output, *options):
@@ -24,7 +25,7 @@ def run_cli(script, source, output, *options):
 
 
 class InterpreterTests(unittest.TestCase):
-    """Check copying, shared memory, and incorrect machine code."""
+    """Check memory, arithmetic, and incorrect machine code."""
 
     def assemble_and_run(self, source, folder, first, last):
         """Assemble a CSV program, run it, and read the resulting JSON."""
@@ -57,6 +58,14 @@ class InterpreterTests(unittest.TestCase):
             )
             result = self.assemble_and_run(source, folder, 41, 41)
         self.assertEqual(result, {"41": 8})
+
+    def test_negate(self):
+        """Check that NEG changes the sign and leaves zero at zero."""
+        with TemporaryDirectory() as temporary:
+            result = self.assemble_and_run(
+                NEGATE_SOURCE, Path(temporary), 200, 202,
+            )
+        self.assertEqual(result, {"200": -17, "201": 17, "202": 0})
 
     def test_truncated_instruction(self):
         """Reject a binary file containing less than one full command."""
