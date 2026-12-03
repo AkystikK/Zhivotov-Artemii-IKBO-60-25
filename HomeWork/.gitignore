@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+.venv/
+.vscode/
+.idea/
+/ИКБО-60-25.pdf
