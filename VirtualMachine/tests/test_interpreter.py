@@ -67,6 +67,41 @@ class InterpreterTests(unittest.TestCase):
             )
         self.assertEqual(result, {"200": -17, "201": 17, "202": 0})
 
+    def test_negate_vectors(self):
+        """Check all three vectors and preserve the original cells."""
+        cases = (
+            (
+                "vector_positive.csv",
+                [1, 2, 3, 4, 5, 6, 7, 8],
+                [-1, -2, -3, -4, -5, -6, -7, -8],
+            ),
+            (
+                "vector_mixed.csv",
+                [0, -4, 8, -15, 0, 23, -42, 7],
+                [0, 4, -8, 15, 0, -23, 42, -7],
+            ),
+            (
+                "vector_limits.csv",
+                [2047, -2047, 1024, -1024, 511, -511, 1, -1],
+                [-2047, 2047, -1024, 1024, -511, 511, -1, 1],
+            ),
+        )
+        for name, original, expected in cases:
+            with self.subTest(program=name):
+                with TemporaryDirectory() as temporary:
+                    source = PROJECT / "tests" / name
+                    dump = self.assemble_and_run(
+                        source, Path(temporary), 100, 207,
+                    )
+                self.assertEqual(
+                    [dump[str(address)] for address in range(100, 108)],
+                    original,
+                )
+                self.assertEqual(
+                    [dump[str(address)] for address in range(200, 208)],
+                    expected,
+                )
+
     def test_truncated_instruction(self):
         """Reject a binary file containing less than one full command."""
         with TemporaryDirectory() as temporary:
