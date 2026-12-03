@@ -1,4 +1,4 @@
-"""Parse variant 11 assembly instructions from CSV."""
+"""Assemble variant 11 instructions from CSV into machine code."""
 
 import argparse
 import csv
@@ -7,11 +7,17 @@ from pathlib import Path
 
 
 INSTRUCTION_FORMATS = {
-    "LOAD": (26, "BC"),
-    "READ": (70, "BCD"),
-    "WRITE": (29, "BC"),
-    "NEG": (106, "BC"),
+    "LOAD": (26, {"B": 14, "C": 11}),
+    "READ": (70, {"B": 11, "C": 14, "D": 14}),
+    "WRITE": (29, {"B": 14, "C": 14}),
+    "NEG": (106, {"B": 14, "C": 14}),
 }
+OPERAND_WIDTHS = {
+    opcode: widths for opcode, widths in INSTRUCTION_FORMATS.values()
+}
+OPCODE_WIDTH = 7
+INSTRUCTION_SIZE = 7
+MIN_OPERAND = 0
 
 
 def parse_instruction(row):
@@ -22,12 +28,12 @@ def parse_instruction(row):
     if command not in INSTRUCTION_FORMATS:
         raise ValueError(f"Unknown instruction: {command!r}")
 
-    opcode, field_names = INSTRUCTION_FORMATS[command]
-    if len(operands) != len(field_names):
-        raise ValueError(f"{command} expects {len(field_names)} operands")
+    opcode, widths = INSTRUCTION_FORMATS[command]
+    if len(operands) != len(widths):
+        raise ValueError(f"{command} expects {len(widths)} operands")
 
     fields = {"A": opcode}
-    for name, operand in zip(field_names, operands):
+    for name, operand in zip(widths, operands):
         fields[name] = int(operand, 10)
 
     return fields
@@ -48,32 +54,52 @@ def read_program(path):
     return program
 
 
-def print_fields(program):
-    """Print the fields of each instruction as A=value, B=value, and so on."""
-    for instruction in program:
-        fields = [f"{name}={value}" for name, value in instruction.items()]
-        print(", ".join(fields))
+def encode_instruction(fields):
+    """Pack instruction fields into seven bytes with the low byte first."""
+    opcode = fields["A"]
+    encoded = opcode
+    offset = OPCODE_WIDTH
+
+    for name, width in OPERAND_WIDTHS[opcode].items():
+        value = fields[name]
+        limit = 1 << width
+        if not MIN_OPERAND <= value < limit:
+            raise ValueError(f"Field {name} does not fit in {width} bits")
+        encoded |= value << offset
+        offset += width
+
+    return encoded.to_bytes(INSTRUCTION_SIZE, byteorder="little")
+
+
+def print_bytes(instructions):
+    """Print one hexadecimal byte sequence per instruction."""
+    for instruction in instructions:
+        print(", ".join(f"0x{byte:02X}" for byte in instruction))
 
 
 def main():
-    """Read command-line arguments and show fields in test mode."""
+    """Read the input CSV, write the binary program, and report the result."""
     parser = argparse.ArgumentParser(description="Variant 11 CSV assembler")
     parser.add_argument("--input", type=Path, required=True, help="Input CSV")
     parser.add_argument(
-        "--output", type=Path, required=True,
-        help="Binary output path for stage 2",
+        "--output", type=Path, required=True, help="Binary output file",
     )
-    parser.add_argument("--test", action="store_true", help="Print fields")
+    parser.add_argument("--test", action="store_true", help="Print bytes")
     args = parser.parse_args()
 
     try:
+        if args.input.resolve() == args.output.resolve():
+            raise ValueError("Input and output paths must be different")
         program = read_program(args.input)
+        instructions = [encode_instruction(fields) for fields in program]
+        args.output.write_bytes(b"".join(instructions))
     except (OSError, ValueError) as error:
         print(f"Assembly error: {error}", file=sys.stderr)
         return 1
 
+    print(f"Assembled {len(instructions)} instructions.")
     if args.test:
-        print_fields(program)
+        print_bytes(instructions)
 
     return 0
 
