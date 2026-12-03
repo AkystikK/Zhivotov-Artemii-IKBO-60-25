@@ -6,11 +6,17 @@ import sys
 from pathlib import Path
 
 
+ADDRESS_WIDTH = 14
+LOAD = 26
+READ = 70
+WRITE = 29
+NEG = 106
+
 INSTRUCTION_FORMATS = {
-    "LOAD": (26, {"B": 14, "C": 11}),
-    "READ": (70, {"B": 11, "C": 14, "D": 14}),
-    "WRITE": (29, {"B": 14, "C": 14}),
-    "NEG": (106, {"B": 14, "C": 14}),
+    "LOAD": (LOAD, {"B": ADDRESS_WIDTH, "C": 11}),
+    "READ": (READ, {"B": 11, "C": ADDRESS_WIDTH, "D": ADDRESS_WIDTH}),
+    "WRITE": (WRITE, {"B": ADDRESS_WIDTH, "C": ADDRESS_WIDTH}),
+    "NEG": (NEG, {"B": ADDRESS_WIDTH, "C": ADDRESS_WIDTH}),
 }
 OPERAND_WIDTHS = {
     opcode: widths for opcode, widths in INSTRUCTION_FORMATS.values()
